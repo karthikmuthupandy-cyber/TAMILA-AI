@@ -1,0 +1,520 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TAMILA AI</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+font-family:Arial,sans-serif;
+background:#212121;
+color:white;
+height:100vh;
+display:flex;
+}
+
+.sidebar{
+width:250px;
+background:#171717;
+padding:20px;
+display:flex;
+flex-direction:column;
+gap:18px;
+overflow-y:auto;
+}
+
+.logo{font-size:24px;font-weight:bold;color:#a78bfa}
+
+button{cursor:pointer}
+
+.new-chat{
+padding:13px;
+background:#303030;
+border:1px solid #555;
+border-radius:10px;
+color:white;
+}
+
+.history-title{color:#999;font-size:13px}
+
+.history-item{display:flex}
+
+.history-item button{
+background:transparent;
+color:white;
+border:0;
+padding:10px;
+text-align:left;
+flex:1;
+overflow:hidden;
+text-overflow:ellipsis;
+white-space:nowrap;
+}
+
+.history-item button:hover{background:#303030}
+
+.delete{max-width:35px;flex:none!important;color:#aaa!important}
+
+.main{
+flex:1;
+display:flex;
+flex-direction:column;
+min-width:0;
+}
+
+header{
+padding:22px;
+border-bottom:1px solid #383838;
+font-size:19px;
+font-weight:bold;
+}
+
+.chat{
+flex:1;
+overflow-y:auto;
+padding:25px;
+width:100%;
+max-width:900px;
+margin:auto;
+}
+
+.message{
+padding:15px 18px;
+margin-bottom:18px;
+border-radius:14px;
+line-height:1.7;
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+}
+
+.user{background:#343434;margin-left:15%}
+.bot{background:#292929;margin-right:15%}
+
+.welcome{text-align:center;margin-top:100px}
+.welcome h1{font-size:34px;margin-bottom:12px;color:#c4b5fd}
+.welcome p{color:#aaa}
+
+.bottom{
+width:90%;
+max-width:800px;
+margin:0 auto 15px;
+display:flex;
+align-items:center;
+gap:8px;
+padding:12px;
+background:#303030;
+border:1px solid #555;
+border-radius:25px;
+}
+
+.bottom input[type=text]{
+flex:1;
+min-width:0;
+background:transparent;
+border:none;
+outline:none;
+color:white;
+padding:10px;
+font-size:15px;
+}
+
+.send,.voice-btn,.attach-btn{
+border:0;
+width:42px;
+height:42px;
+flex-shrink:0;
+border-radius:50%;
+font-size:19px;
+}
+
+.send{background:#c4b5fd;color:#171717}
+.voice-btn,.attach-btn{background:#444;color:white}
+
+.file-input{display:none}
+
+.file-preview{
+max-width:800px;
+width:90%;
+margin:0 auto 8px;
+color:#c4b5fd;
+font-size:12px;
+overflow-wrap:anywhere;
+}
+
+.note{
+text-align:center;
+color:#777;
+font-size:11px;
+margin-bottom:15px;
+}
+
+@media(max-width:650px){
+body{flex-direction:column}
+.sidebar{width:100%;height:auto;padding:10px;gap:8px}
+.history-title,.history-list{display:none}
+.logo{font-size:20px}
+.new-chat{padding:9px}
+.chat{padding:15px}
+.user{margin-left:5%}
+.bot{margin-right:5%}
+.welcome h1{font-size:27px}
+.bottom,.file-preview{width:95%}
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+<div class="logo">✦ TAMILA AI</div>
+
+<button class="new-chat" onclick="newChat()">+ New Chat</button>
+
+<div class="history-title">Recent Chats</div>
+<div class="history-list" id="history"></div>
+
+</aside>
+
+<main class="main">
+
+<header>✦ TAMILA AI</header>
+
+<div class="chat" id="chat">
+
+<div class="welcome" id="welcome">
+<h1>வணக்கம்! 👋</h1>
+<p>How can I help you today?</p>
+</div>
+
+</div>
+
+<div class="file-preview" id="filePreview"></div>
+
+<form class="bottom" id="form">
+
+<input type="file" id="fileInput" class="file-input"
+accept="image/jpeg,image/png,image/webp,application/pdf"
+multiple>
+
+<button type="button" class="attach-btn" id="attachBtn">＋</button>
+
+<input id="message" type="text"
+placeholder="Message TAMILA AI..."
+autocomplete="off">
+
+<button type="button" class="voice-btn" id="mic">🎤</button>
+
+<button class="send" id="send" type="submit">↑</button>
+
+<button type="button" class="voice-btn" id="stopVoice">🔇</button>
+
+</form>
+
+<div class="note">
+TAMILA AI can make mistakes. Check important information.
+</div>
+
+</main>
+
+<script>
+
+const chat=document.getElementById("chat");
+const form=document.getElementById("form");
+const input=document.getElementById("message");
+const send=document.getElementById("send");
+const historyBox=document.getElementById("history");
+const mic=document.getElementById("mic");
+const stopVoice=document.getElementById("stopVoice");
+const fileInput=document.getElementById("fileInput");
+const attachBtn=document.getElementById("attachBtn");
+const filePreview=document.getElementById("filePreview");
+
+let selectedFiles=[];
+let chats=JSON.parse(localStorage.getItem("tamila_chats")||"[]");
+let currentId=null;
+let busy=false;
+
+function save(){
+localStorage.setItem("tamila_chats",JSON.stringify(chats));
+renderHistory();
+}
+
+function addMessage(text,type){
+const div=document.createElement("div");
+div.className="message "+type;
+div.textContent=text;
+chat.appendChild(div);
+chat.scrollTop=chat.scrollHeight;
+}
+
+function showWelcome(){
+chat.innerHTML=`
+<div class="welcome" id="welcome">
+<h1>வணக்கம்! 👋</h1>
+<p>How can I help you today?</p>
+</div>`;
+}
+
+function renderHistory(){
+
+historyBox.innerHTML="";
+
+chats.slice().reverse().forEach(c=>{
+
+const row=document.createElement("div");
+row.className="history-item";
+
+const open=document.createElement("button");
+open.textContent=c.title;
+open.className=c.id===currentId?"active":"";
+open.onclick=()=>openChat(c.id);
+
+const del=document.createElement("button");
+del.textContent="×";
+del.className="delete";
+
+del.onclick=()=>{
+if(!confirm("Delete this chat?"))return;
+chats=chats.filter(x=>x.id!==c.id);
+if(currentId===c.id){
+currentId=null;
+showWelcome();
+}
+save();
+};
+
+row.append(open,del);
+historyBox.appendChild(row);
+
+});
+}
+
+function openChat(id){
+
+if(busy)return;
+
+const c=chats.find(x=>x.id===id);
+if(!c)return;
+
+currentId=id;
+chat.innerHTML="";
+
+c.messages.forEach(m=>addMessage(m.text,m.type));
+
+renderHistory();
+}
+
+function newChat(){
+
+if(busy)return;
+
+speechSynthesis.cancel();
+currentId=null;
+selectedFiles=[];
+fileInput.value="";
+filePreview.textContent="";
+showWelcome();
+renderHistory();
+input.focus();
+
+}
+
+function getCurrentChat(){
+
+let c=chats.find(x=>x.id===currentId);
+
+if(!c){
+c={
+id:Date.now().toString(),
+title:"New Chat",
+messages:[]
+};
+chats.push(c);
+currentId=c.id;
+}
+
+return c;
+}
+
+function speakText(text){
+
+if(!("speechSynthesis" in window))return;
+
+speechSynthesis.cancel();
+
+const speech=new SpeechSynthesisUtterance(text);
+const voices=speechSynthesis.getVoices();
+
+const tamilVoice=voices.find(v=>v.lang.toLowerCase().startsWith("ta"));
+
+speech.lang=tamilVoice?"ta-IN":"en-IN";
+
+if(tamilVoice)speech.voice=tamilVoice;
+
+speech.rate=1;
+speechSynthesis.speak(speech);
+}
+
+stopVoice.onclick=()=>speechSynthesis.cancel();
+
+attachBtn.onclick=()=>fileInput.click();
+
+fileInput.onchange=()=>{
+
+selectedFiles=Array.from(fileInput.files);
+
+filePreview.textContent=selectedFiles.length
+? "📎 "+selectedFiles.map(f=>f.name).join(" | ")
+: "";
+
+};
+
+form.addEventListener("submit",async e=>{
+
+e.preventDefault();
+
+const message=input.value.trim();
+
+if((!message&&!selectedFiles.length)||busy)return;
+
+busy=true;
+send.disabled=true;
+attachBtn.disabled=true;
+document.getElementById("welcome")?.remove();
+
+const c=getCurrentChat();
+
+const displayText=message+
+(selectedFiles.length
+? "\n📎 "+selectedFiles.map(f=>f.name).join(", ")
+: "");
+
+c.messages.push({text:displayText,type:"user"});
+
+if(c.title==="New Chat"){
+c.title=message.slice(0,35)||selectedFiles[0].name;
+}
+
+addMessage(displayText,"user");
+
+input.value="";
+
+const uploadFiles=[...selectedFiles];
+selectedFiles=[];
+fileInput.value="";
+filePreview.textContent="";
+
+save();
+
+const loading=document.createElement("div");
+loading.className="message bot";
+loading.textContent="TAMILA AI is thinking...";
+
+chat.appendChild(loading);
+
+try{
+
+const formData=new FormData();
+
+formData.append("message",message);
+
+uploadFiles.forEach(file=>{
+formData.append("files",file);
+});
+
+const response=await fetch("/chat",{
+method:"POST",
+body:formData
+});
+
+const data=await response.json();
+
+if(!response.ok){
+throw new Error(data.error||"Request failed");
+}
+
+loading.textContent=data.reply;
+
+c.messages.push({text:data.reply,type:"bot"});
+
+speakText(data.reply);
+
+}catch(error){
+
+loading.textContent="Error: "+error.message;
+
+c.messages.push({
+text:loading.textContent,
+type:"bot"
+});
+
+}
+
+save();
+chat.scrollTop=chat.scrollHeight;
+
+busy=false;
+send.disabled=false;
+attachBtn.disabled=false;
+input.focus();
+
+});
+
+
+// VOICE INPUT
+
+const SpeechRecognition=
+window.SpeechRecognition||window.webkitSpeechRecognition;
+
+if(SpeechRecognition){
+
+const recognition=new SpeechRecognition();
+
+recognition.lang="ta-IN";
+recognition.continuous=false;
+recognition.interimResults=false;
+
+mic.onclick=()=>{
+
+try{
+recognition.start();
+mic.textContent="🎙️";
+}catch(error){
+console.log(error);
+}
+
+};
+
+recognition.onresult=event=>{
+input.value=event.results[0][0].transcript;
+mic.textContent="🎤";
+form.requestSubmit();
+};
+
+recognition.onend=()=>mic.textContent="🎤";
+
+recognition.onerror=event=>{
+mic.textContent="🎤";
+alert("Voice error: "+event.error);
+};
+
+}else{
+
+mic.onclick=()=>{
+alert("Voice input is not supported in this browser.");
+};
+
+}
+
+renderHistory();
+
+</script>
+
+</body>
+</html>
+
