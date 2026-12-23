@@ -25,6 +25,7 @@ Give simple, clear and helpful answers.
 Prefer Tamil unless the user requests English.
 Answer questions about uploaded images and PDF documents.
 You can summarize PDFs and explain images.
+Reply the questions with suitable emojis.
 """
 
 ALLOWED_TYPES = {
